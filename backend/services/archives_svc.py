@@ -3,13 +3,14 @@
 from __future__ import annotations
 from typing import Any
 from db import audit, connect, now_iso
+from services import ledger
 from services.policy import validate_status
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM archive_expand ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+    return ledger.enrich_archive_rows([dict(r) for r in rows])
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
@@ -77,7 +78,14 @@ def summarize() -> dict[str, Any]:
     for r in rows:
         st = str(r.get("status") or "未知")
         by[st] = by.get(st, 0) + 1
-    return {"title": "归档展开", "total": len(rows), "by_status": by}
+    return {
+        "title": "归档展开",
+        "total": len(rows),
+        "by_status": by,
+        "expandable": sum(1 for r in rows if r.get("expandable")),
+        "truncated_locked": sum(1 for r in rows if r.get("lock_code") == ledger.TRUNC_CODE),
+        "shadow_pending": sum(1 for r in rows if r.get("queue_state") == "影子待正式"),
+    }
 
 
 def page_bundle() -> dict[str, Any]:

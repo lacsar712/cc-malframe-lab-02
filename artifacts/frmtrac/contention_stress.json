@@ -1,0 +1,708 @@
+{
+  "label": "FRM-TRUNC 两路并发争用与对账压测",
+  "generated_at": "2026-12-09T00:31:49+08:00",
+  "harness": "tools/frm_trunc_contention.py -> http_core.handle (threads, Barrier)",
+  "data_dir": "/tmp/frm-trunc-stress-8oq0o3v5",
+  "guard_checks": [
+    {
+      "check": "截断帧经帧册路径偷解压 → 整笔拒绝",
+      "http_status": 400,
+      "ok": true,
+      "response": {
+        "error": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。",
+        "lock_code": "FRM-TRUNC"
+      }
+    },
+    {
+      "check": "截断帧经解压详情路径偷解压 → 整笔拒绝",
+      "http_status": 400,
+      "ok": true,
+      "response": {
+        "error": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。",
+        "lock_code": "FRM-TRUNC"
+      }
+    },
+    {
+      "check": "截断帧影子条 INF-SHADOW 晋升正式 → 拒绝且状态不变",
+      "http_status": 400,
+      "ok": true,
+      "response": {
+        "error": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。"
+      },
+      "status_after": "试解"
+    },
+    {
+      "check": "归档卡 ARC-FAKE 对账 → expandable is False / lock_code=FRM-TRUNC / 有拒因",
+      "http_status": 200,
+      "ok": true,
+      "card": {
+        "expandable": false,
+        "queue_state": "截断锁定",
+        "lock_code": "FRM-TRUNC",
+        "lock_reason": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。",
+        "frame_truncated": true
+      }
+    },
+    {
+      "check": "observer 只读账号写口 → 403",
+      "http_status": 403,
+      "ok": true,
+      "response": {
+        "error": "只读账号不可写"
+      }
+    }
+  ],
+  "cross_path_rounds": [
+    {
+      "round": 1,
+      "frame_no": "FRM-WEB-RACE-003143-852",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X01-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X01-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X01-F",
+          "error": "帧 FRM-WEB-RACE-003143-852 已有排他正式解压占用：INF-X01-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X01-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 2,
+      "frame_no": "FRM-WEB-RACE-003144-116",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X02-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X02-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X02-F",
+          "error": "帧 FRM-WEB-RACE-003144-116 已有排他正式解压占用：INF-X02-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X02-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 3,
+      "frame_no": "FRM-WEB-RACE-003144-367",
+      "results": [
+        {
+          "route": "frame-book",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X03-F",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X03-F"
+        },
+        {
+          "route": "inflate-detail",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X03-I",
+          "error": "帧 FRM-WEB-RACE-003144-367 已有排他正式解压占用：INF-X03-F（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X03-F",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 4,
+      "frame_no": "FRM-WEB-RACE-003144-632",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X04-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X04-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X04-F",
+          "error": "帧 FRM-WEB-RACE-003144-632 已有排他正式解压占用：INF-X04-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X04-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 5,
+      "frame_no": "FRM-WEB-RACE-003144-900",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X05-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X05-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X05-F",
+          "error": "帧 FRM-WEB-RACE-003144-900 已有排他正式解压占用：INF-X05-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X05-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 6,
+      "frame_no": "FRM-WEB-RACE-003145-151",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X06-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X06-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X06-F",
+          "error": "帧 FRM-WEB-RACE-003145-151 已有排他正式解压占用：INF-X06-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X06-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 7,
+      "frame_no": "FRM-WEB-RACE-003145-760",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X07-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X07-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X07-F",
+          "error": "帧 FRM-WEB-RACE-003145-760 已有排他正式解压占用：INF-X07-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X07-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 8,
+      "frame_no": "FRM-WEB-RACE-003146-020",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X08-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X08-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X08-F",
+          "error": "帧 FRM-WEB-RACE-003146-020 已有排他正式解压占用：INF-X08-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X08-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 9,
+      "frame_no": "FRM-WEB-RACE-003146-333",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X09-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X09-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X09-F",
+          "error": "帧 FRM-WEB-RACE-003146-333 已有排他正式解压占用：INF-X09-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X09-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    },
+    {
+      "round": 10,
+      "frame_no": "FRM-WEB-RACE-003146-615",
+      "results": [
+        {
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "job_no": "INF-X10-I",
+          "error": null,
+          "lock_code": null,
+          "created_job": "INF-X10-I"
+        },
+        {
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "job_no": "INF-X10-F",
+          "error": "帧 FRM-WEB-RACE-003146-615 已有排他正式解压占用：INF-X10-I（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂",
+          "lock_code": "FRAME-CLAIM",
+          "created_job": null
+        }
+      ],
+      "winners": 1,
+      "inflate_jobs_for_frame": 1,
+      "claims": 1,
+      "edges": 1,
+      "edge_states": [
+        {
+          "job_no": "INF-X10-I",
+          "edge_state": "bound",
+          "edge_torn": 0
+        }
+      ],
+      "single_winner": true
+    }
+  ],
+  "four_way_rounds": [
+    {
+      "frame": "FRM-WEB-RACE-003146-936",
+      "results": [
+        {
+          "k": 3,
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "lock_code": null,
+          "error": null
+        },
+        {
+          "k": 2,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003146-936 已有排他正式解压占用：INF-M01-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 0,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003146-936 已有排他正式解压占用：INF-M01-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 1,
+          "route": "inflate-detail",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003146-936 已有排他正式解压占用：INF-M01-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        }
+      ],
+      "winners": 1,
+      "jobs": 1,
+      "claims": 1,
+      "edges": 1,
+      "single_winner": true
+    },
+    {
+      "frame": "FRM-WEB-RACE-003147-260",
+      "results": [
+        {
+          "k": 3,
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "lock_code": null,
+          "error": null
+        },
+        {
+          "k": 1,
+          "route": "inflate-detail",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003147-260 已有排他正式解压占用：INF-M02-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 2,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003147-260 已有排他正式解压占用：INF-M02-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 0,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003147-260 已有排他正式解压占用：INF-M02-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        }
+      ],
+      "winners": 1,
+      "jobs": 1,
+      "claims": 1,
+      "edges": 1,
+      "single_winner": true
+    },
+    {
+      "frame": "FRM-WEB-RACE-003147-782",
+      "results": [
+        {
+          "k": 3,
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "lock_code": null,
+          "error": null
+        },
+        {
+          "k": 2,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003147-782 已有排他正式解压占用：INF-M03-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 0,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003147-782 已有排他正式解压占用：INF-M03-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 1,
+          "route": "inflate-detail",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003147-782 已有排他正式解压占用：INF-M03-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        }
+      ],
+      "winners": 1,
+      "jobs": 1,
+      "claims": 1,
+      "edges": 1,
+      "single_winner": true
+    },
+    {
+      "frame": "FRM-WEB-RACE-003148-221",
+      "results": [
+        {
+          "k": 0,
+          "route": "frame-book",
+          "http_status": 200,
+          "ok": true,
+          "lock_code": null,
+          "error": null
+        },
+        {
+          "k": 1,
+          "route": "inflate-detail",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003148-221 已有排他正式解压占用：INF-M04-0（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 3,
+          "route": "inflate-detail",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003148-221 已有排他正式解压占用：INF-M04-0（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 2,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003148-221 已有排他正式解压占用：INF-M04-0（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        }
+      ],
+      "winners": 1,
+      "jobs": 1,
+      "claims": 1,
+      "edges": 1,
+      "single_winner": true
+    },
+    {
+      "frame": "FRM-WEB-RACE-003149-099",
+      "results": [
+        {
+          "k": 3,
+          "route": "inflate-detail",
+          "http_status": 200,
+          "ok": true,
+          "lock_code": null,
+          "error": null
+        },
+        {
+          "k": 2,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003149-099 已有排他正式解压占用：INF-M05-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 1,
+          "route": "inflate-detail",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003149-099 已有排他正式解压占用：INF-M05-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        },
+        {
+          "k": 0,
+          "route": "frame-book",
+          "http_status": 409,
+          "ok": false,
+          "lock_code": "FRAME-CLAIM",
+          "error": "帧 FRM-WEB-RACE-003149-099 已有排他正式解压占用：INF-M05-3（FRAME-CLAIM）；同帧并发双解整笔拒绝，不得出现双成功行与账实撕裂"
+        }
+      ],
+      "winners": 1,
+      "jobs": 1,
+      "claims": 1,
+      "edges": 1,
+      "single_winner": true
+    }
+  ],
+  "reconcile_counts": {
+    "frames": 17,
+    "truncated_frames": 1,
+    "fixed_frames": 16,
+    "inflate_jobs": 18,
+    "formal_jobs": 16,
+    "bound_edges": 15,
+    "frame_claims": 15,
+    "archives": 2,
+    "expandable_archives": 0,
+    "locked_archives": 1,
+    "shadow_jobs": 3,
+    "tears": 0,
+    "quarantined": 2
+  },
+  "reconcile_tears": [],
+  "reconcile_quarantined": [
+    {
+      "kind": "TRUNC-FRAME-JOB-LOCKED",
+      "ref": "INF-TRUNC",
+      "frame_no": "FRM-TRUNC",
+      "status": "正式",
+      "detail": "截断帧 FRM-TRUNC 上的解压条 INF-TRUNC（状态=正式）已被同锁隔离：不可新建正式写口、不可晋升正式、归档卡不可展开"
+    },
+    {
+      "kind": "TRUNC-FRAME-JOB-LOCKED",
+      "ref": "INF-SHADOW",
+      "frame_no": "FRM-TRUNC",
+      "status": "试解",
+      "detail": "截断帧 FRM-TRUNC 上的解压条 INF-SHADOW（状态=试解）已被同锁隔离：不可新建正式写口、不可晋升正式、归档卡不可展开"
+    }
+  ],
+  "replay_summary": {
+    "all_equivalent": true,
+    "case_count": 5,
+    "sweep_all_match": true
+  },
+  "joint_sample": {
+    "frame_id": 3,
+    "frame_no": "FRM-WEB-RACE-003143-852",
+    "sample_tag": "SMP-WEB-RACE",
+    "magic_hex": "4d463031",
+    "payload_len": 18.0,
+    "observed_len": 18.0,
+    "frame_status": "正式",
+    "frame_note": "页面两路并发排他自检专用定长帧",
+    "frame_actor": "tester",
+    "edge_id": 1,
+    "edge_job_no": "INF-X01-I",
+    "edge_state": "bound",
+    "edge_note": "定长帧正式解压挂靠（FRM-TRUNC 闸门通过后写入）",
+    "claim_job_no": "INF-X01-I",
+    "claim_at": "2026-12-09T00:31:43+08:00",
+    "job_id": 4,
+    "job_no": "INF-X01-I",
+    "algo": "zlib",
+    "ratio": 1.0,
+    "job_status": "正式",
+    "job_actor": "admin",
+    "edge_torn": false,
+    "lock_code": "",
+    "truncated": false,
+    "frame_decompressible": true
+  },
+  "table_counts": {
+    "inflate_job": 18,
+    "inflate_edge": 15,
+    "frame_claim": 15,
+    "frame_parse": 17,
+    "archive_expand": 2
+  },
+  "verdicts": {
+    "guard_ok": true,
+    "race_single_winner": true,
+    "reconcile_no_tears": true,
+    "replay_equivalent": true,
+    "joint_bound": true,
+    "overall": true
+  }
+}

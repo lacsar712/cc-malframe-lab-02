@@ -1,0 +1,887 @@
+{
+  "title": "FRM-TRUNC 帧定长同锁看板",
+  "generated_at": "2026-12-09T00:20:30+08:00",
+  "caliber": "payload_len(长度域声明) vs observed_len(实测收到)；唯一裁决 ledger.frame_verdict",
+  "counts": {
+    "frames": 4,
+    "truncated_frames": 1,
+    "fixed_frames": 3,
+    "inflate_jobs": 5,
+    "formal_jobs": 4,
+    "bound_edges": 3,
+    "frame_claims": 3,
+    "archives": 3,
+    "expandable_archives": 2,
+    "locked_archives": 1,
+    "shadow_jobs": 2,
+    "tears": 0,
+    "quarantined": 2
+  },
+  "reconcile_ok": true,
+  "tears": [],
+  "quarantined": [
+    {
+      "kind": "TRUNC-FRAME-JOB-LOCKED",
+      "ref": "INF-TRUNC",
+      "frame_no": "FRM-TRUNC",
+      "status": "正式",
+      "detail": "截断帧 FRM-TRUNC 上的解压条 INF-TRUNC（状态=正式）已被同锁隔离：不可新建正式写口、不可晋升正式、归档卡不可展开"
+    },
+    {
+      "kind": "TRUNC-FRAME-JOB-LOCKED",
+      "ref": "INF-SHADOW",
+      "frame_no": "FRM-TRUNC",
+      "status": "试解",
+      "detail": "截断帧 FRM-TRUNC 上的解压条 INF-SHADOW（状态=试解）已被同锁隔离：不可新建正式写口、不可晋升正式、归档卡不可展开"
+    }
+  ],
+  "frames": [
+    {
+      "id": 1,
+      "frame_no": "FRM-01",
+      "sample_tag": "SMP-DRAFT",
+      "magic_hex": "4d463031",
+      "payload_len": 18.0,
+      "observed_len": 20.0,
+      "status": "正式",
+      "note": "seed-frame",
+      "actor": "seeder",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "truncated": false,
+      "in_fixed_set": true,
+      "decompressible": true,
+      "locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "frame_state_verdict": "定长完整",
+      "badge": "定长可解",
+      "declared_len": 18,
+      "observed_len_verdict": 20,
+      "missing_len": 0,
+      "claim_job_no": "INF-01",
+      "edge_job_no": "INF-01",
+      "edge_state": "bound",
+      "edge_torn": false,
+      "formal_bound": true
+    },
+    {
+      "id": 2,
+      "frame_no": "FRM-TRUNC",
+      "sample_tag": "SMP-TRUNC",
+      "magic_hex": "4d463031",
+      "payload_len": 999.0,
+      "observed_len": 0.0,
+      "status": "截断",
+      "note": "demo：长度域声明999，truncated.bin 仅8字节帧头（实测0负载）",
+      "actor": "demo-setup",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "truncated": true,
+      "in_fixed_set": false,
+      "decompressible": false,
+      "locked": true,
+      "lock_code": "FRM-TRUNC",
+      "lock_reason": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。",
+      "frame_state_verdict": "截断",
+      "badge": "截断锁",
+      "declared_len": 999,
+      "observed_len_verdict": 0,
+      "missing_len": 999,
+      "claim_job_no": "",
+      "edge_job_no": "",
+      "edge_state": "",
+      "edge_torn": false,
+      "formal_bound": false
+    },
+    {
+      "id": 3,
+      "frame_no": "FRM-OK",
+      "sample_tag": "SMP-FRMOK",
+      "magic_hex": "4d463031",
+      "payload_len": 32.0,
+      "observed_len": 32.0,
+      "status": "正式",
+      "note": "demo 定长完整帧（声明=实测）",
+      "actor": "demo-setup",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "truncated": false,
+      "in_fixed_set": true,
+      "decompressible": true,
+      "locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "frame_state_verdict": "定长完整",
+      "badge": "定长可解",
+      "declared_len": 32,
+      "observed_len_verdict": 32,
+      "missing_len": 0,
+      "claim_job_no": "INF-OK",
+      "edge_job_no": "INF-OK",
+      "edge_state": "bound",
+      "edge_torn": false,
+      "formal_bound": true
+    },
+    {
+      "id": 4,
+      "frame_no": "FRM-WEB-RACE-002030-659",
+      "sample_tag": "SMP-WEB-RACE",
+      "magic_hex": "4d463031",
+      "payload_len": 18.0,
+      "observed_len": 18.0,
+      "status": "正式",
+      "note": "页面两路并发排他自检专用定长帧",
+      "actor": "tester",
+      "created_at": "2026-12-09T00:20:30+08:00",
+      "updated_at": "2026-12-09T00:20:30+08:00",
+      "truncated": false,
+      "in_fixed_set": true,
+      "decompressible": true,
+      "locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "frame_state_verdict": "定长完整",
+      "badge": "定长可解",
+      "declared_len": 18,
+      "observed_len_verdict": 18,
+      "missing_len": 0,
+      "claim_job_no": "INF-HTTP-A-46830735",
+      "edge_job_no": "INF-HTTP-A-46830735",
+      "edge_state": "bound",
+      "edge_torn": false,
+      "formal_bound": true
+    }
+  ],
+  "inflate": [
+    {
+      "id": 1,
+      "job_no": "INF-01",
+      "frame_no": "FRM-01",
+      "algo": "zlib",
+      "ratio": 2.5,
+      "status": "正式",
+      "note": "seed-inflate",
+      "actor": "seeder",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:29+08:00",
+      "frame_truncated": false,
+      "frame_in_fixed_set": true,
+      "frame_locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "frame_verdict_state": "定长完整",
+      "declared_len": 18,
+      "observed_len_verdict": 20,
+      "edge_state": "bound",
+      "edge_torn": false,
+      "bound": true,
+      "formal": true,
+      "is_shadow": false,
+      "can_promote": false
+    },
+    {
+      "id": 2,
+      "job_no": "INF-TRUNC",
+      "frame_no": "FRM-TRUNC",
+      "algo": "zlib",
+      "ratio": 1.0,
+      "status": "正式",
+      "note": "demo 事故残行：修复前残包被当整层膨胀留下的正式行；无 edge/claim，读模型同锁隔离",
+      "actor": "demo-setup",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "frame_truncated": true,
+      "frame_in_fixed_set": false,
+      "frame_locked": true,
+      "lock_code": "FRM-TRUNC",
+      "lock_reason": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。",
+      "frame_verdict_state": "截断",
+      "declared_len": 999,
+      "observed_len_verdict": 0,
+      "edge_state": null,
+      "edge_torn": false,
+      "bound": false,
+      "formal": true,
+      "is_shadow": true,
+      "can_promote": false
+    },
+    {
+      "id": 3,
+      "job_no": "INF-SHADOW",
+      "frame_no": "FRM-TRUNC",
+      "algo": "zlib",
+      "ratio": 1.0,
+      "status": "试解",
+      "note": "demo 影子条：试解→正式晋升必须被闸门拒绝，状态保持试解",
+      "actor": "demo-setup",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "frame_truncated": true,
+      "frame_in_fixed_set": false,
+      "frame_locked": true,
+      "lock_code": "FRM-TRUNC",
+      "lock_reason": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。",
+      "frame_verdict_state": "截断",
+      "declared_len": 999,
+      "observed_len_verdict": 0,
+      "edge_state": null,
+      "edge_torn": false,
+      "bound": false,
+      "formal": false,
+      "is_shadow": true,
+      "can_promote": false
+    },
+    {
+      "id": 4,
+      "job_no": "INF-OK",
+      "frame_no": "FRM-OK",
+      "algo": "zlib",
+      "ratio": 1.0,
+      "status": "正式",
+      "note": "demo 健康解压：闸门通过 + claim/edge bound 原子写入",
+      "actor": "demo-setup",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "frame_truncated": false,
+      "frame_in_fixed_set": true,
+      "frame_locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "frame_verdict_state": "定长完整",
+      "declared_len": 32,
+      "observed_len_verdict": 32,
+      "edge_state": "bound",
+      "edge_torn": false,
+      "bound": true,
+      "formal": true,
+      "is_shadow": false,
+      "can_promote": false
+    },
+    {
+      "id": 5,
+      "job_no": "INF-HTTP-A-46830735",
+      "frame_no": "FRM-WEB-RACE-002030-659",
+      "algo": "zlib",
+      "ratio": 1.0,
+      "status": "正式",
+      "note": "",
+      "actor": "admin",
+      "created_at": "2026-12-09T00:20:30+08:00",
+      "updated_at": "2026-12-09T00:20:30+08:00",
+      "frame_truncated": false,
+      "frame_in_fixed_set": true,
+      "frame_locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "frame_verdict_state": "定长完整",
+      "declared_len": 18,
+      "observed_len_verdict": 18,
+      "edge_state": "bound",
+      "edge_torn": false,
+      "bound": true,
+      "formal": true,
+      "is_shadow": false,
+      "can_promote": false
+    }
+  ],
+  "archives": [
+    {
+      "id": 1,
+      "arc_no": "ARC-01",
+      "job_no": "INF-01",
+      "inner_count": 1.0,
+      "depth": 2.0,
+      "status": "待展",
+      "note": "seed-archive",
+      "actor": "seeder",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "expandable": true,
+      "queue_state": "可展开齐套",
+      "locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "block_code": "",
+      "block_reason": "",
+      "frame_no": "FRM-01",
+      "frame_state": "定长完整",
+      "frame_truncated": false,
+      "declared_len": 18,
+      "observed_len_verdict": 20,
+      "job_status": "正式",
+      "edge_state": "bound",
+      "edge_torn": false,
+      "bound": true,
+      "formal": true
+    },
+    {
+      "id": 2,
+      "arc_no": "ARC-FAKE",
+      "job_no": "INF-TRUNC",
+      "inner_count": 0.0,
+      "depth": 1.0,
+      "status": "待展",
+      "note": "demo 假绿卡：修复前队列卡预亮；现必须 expandable=false/lock_code=FRM-TRUNC",
+      "actor": "demo-setup",
+      "created_at": "2026-12-09T00:20:18+08:00",
+      "updated_at": "2026-12-09T00:20:18+08:00",
+      "expandable": false,
+      "queue_state": "截断锁定",
+      "locked": true,
+      "lock_code": "FRM-TRUNC",
+      "lock_reason": "FRM-TRUNC 截断锁：帧 FRM-TRUNC 长度域声明负载 999 字节，实测仅收到 0 字节（缺 999 字节半包）；压缩解压写口整笔拒绝，帧列表/解压详情/归档队列同锁，残包不得计入内层计数。",
+      "block_code": "",
+      "block_reason": "",
+      "frame_no": "FRM-TRUNC",
+      "frame_state": "截断",
+      "frame_truncated": true,
+      "declared_len": 999,
+      "observed_len_verdict": 0,
+      "job_status": "正式",
+      "edge_state": null,
+      "edge_torn": false,
+      "bound": false,
+      "formal": true
+    },
+    {
+      "id": 3,
+      "arc_no": "ARC-OK",
+      "job_no": "INF-OK",
+      "inner_count": 8.0,
+      "depth": 2.0,
+      "status": "待展",
+      "note": "demo 齐套绿卡：定长帧 + 正式 bound 解压键",
+      "actor": "demo-setup",
+      "created_at": "2026-12-09T00:20:19+08:00",
+      "updated_at": "2026-12-09T00:20:19+08:00",
+      "expandable": true,
+      "queue_state": "可展开齐套",
+      "locked": false,
+      "lock_code": "",
+      "lock_reason": "",
+      "block_code": "",
+      "block_reason": "",
+      "frame_no": "FRM-OK",
+      "frame_state": "定长完整",
+      "frame_truncated": false,
+      "declared_len": 32,
+      "observed_len_verdict": 32,
+      "job_status": "正式",
+      "edge_state": "bound",
+      "edge_torn": false,
+      "bound": true,
+      "formal": true
+    }
+  ],
+  "replay": {
+    "all_equivalent": true,
+    "case_count": 5,
+    "cases": [
+      {
+        "name": "good-zlib-frame",
+        "desc": "168字节探针重复流×8 → zlib → MF01 定长帧（grader 同构）",
+        "split": 5,
+        "bytes_len": 40,
+        "equivalent": true,
+        "whole": {
+          "status": "成功",
+          "code": "OK",
+          "out_hex": "6d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f6265"
+        },
+        "half": {
+          "status": "成功",
+          "code": "OK",
+          "out_hex": "6d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f62656d616c6672616d652d73747265616d2d70726f6265"
+        },
+        "compare": {
+          "status_match": true,
+          "code_match": true,
+          "out_hex_match": true
+        },
+        "same_output": true
+      },
+      {
+        "name": "trunc-4096-sliver",
+        "desc": "声明4096仅到13字节残片（grader 同构）",
+        "split": 10,
+        "bytes_len": 21,
+        "equivalent": true,
+        "whole": {
+          "status": "失败",
+          "code": "FRM-TRUNC",
+          "out_hex": ""
+        },
+        "half": {
+          "status": "失败",
+          "code": "FRM-TRUNC",
+          "out_hex": ""
+        },
+        "compare": {
+          "status_match": true,
+          "code_match": true,
+          "out_hex_match": true
+        },
+        "same_output": true
+      },
+      {
+        "name": "fixture-truncated-bin",
+        "desc": "backend/fixtures/truncated.bin：MF01 声明999、0负载",
+        "split": 8,
+        "bytes_len": 8,
+        "equivalent": true,
+        "whole": {
+          "status": "失败",
+          "code": "FRM-TRUNC",
+          "out_hex": ""
+        },
+        "half": {
+          "status": "失败",
+          "code": "FRM-TRUNC",
+          "out_hex": ""
+        },
+        "compare": {
+          "status_match": true,
+          "code_match": true,
+          "out_hex_match": true
+        },
+        "same_output": true
+      },
+      {
+        "name": "fixture-good-frame-bin",
+        "desc": "backend/fixtures/good_frame.bin：定长帧但负载为明文探针",
+        "split": 7,
+        "bytes_len": 28,
+        "equivalent": true,
+        "whole": {
+          "status": "失败",
+          "code": "ZLIB-DECODE",
+          "out_hex": ""
+        },
+        "half": {
+          "status": "失败",
+          "code": "ZLIB-DECODE",
+          "out_hex": ""
+        },
+        "compare": {
+          "status_match": true,
+          "code_match": true,
+          "out_hex_match": true
+        },
+        "same_output": true
+      },
+      {
+        "name": "good-frame-cut-60pct",
+        "desc": "完整好帧截断到60%字节（人为半包重放）",
+        "split": 4,
+        "bytes_len": 24,
+        "equivalent": true,
+        "whole": {
+          "status": "失败",
+          "code": "FRM-TRUNC",
+          "out_hex": ""
+        },
+        "half": {
+          "status": "失败",
+          "code": "FRM-TRUNC",
+          "out_hex": ""
+        },
+        "compare": {
+          "status_match": true,
+          "code_match": true,
+          "out_hex_match": true
+        },
+        "same_output": true
+      }
+    ],
+    "split_sweep": [
+      {
+        "split": 1,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 2,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 3,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 4,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 5,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 6,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 7,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 8,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 9,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 10,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 11,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 12,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 13,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 14,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 15,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 16,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 17,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 18,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 19,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 20,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 21,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 22,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 23,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 24,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 25,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 26,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 27,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 28,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 29,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 30,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 31,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 32,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 33,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 34,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 35,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 36,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 37,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 38,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 39,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 40,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 41,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 42,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 43,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 44,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 45,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 46,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 47,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 48,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 49,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 50,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 51,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 52,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 53,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 54,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 55,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 56,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 57,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 58,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 59,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 60,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 61,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 62,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 63,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      },
+      {
+        "split": 64,
+        "equivalent": true,
+        "code": "OK",
+        "output_matches_whole": true
+      }
+    ],
+    "sweep_all_match": true,
+    "note": "半包重放与整包流式必须等价；FRM-TRUNC 两侧 code 一致且 out_hex 为空"
+  },
+  "lock_code": "FRM-TRUNC"
+}

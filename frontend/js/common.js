@@ -38,6 +38,7 @@ window.MF = {
     let me = null;
     try { me = await this.get("/api/me"); } catch (_) { me = null; }
     if (!me || !me.user) { location.href = "/login"; return; }
+    this.role = me.user.role || "";
     const banner = document.getElementById("session-banner");
     if (banner) banner.textContent = me.user.username + " · " + me.user.role + (title ? " · " + title : "");
     if (me.user.role !== "dispatcher") {
@@ -48,6 +49,7 @@ window.MF = {
     }
     this.renderChainHint();
   },
+  canWrite() { return this.role === "dispatcher"; },
   renderChainHint() {
     const box = document.getElementById("triage-hint");
     if (!box) return;

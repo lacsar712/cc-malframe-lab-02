@@ -3,13 +3,14 @@
 from __future__ import annotations
 from typing import Any
 from db import audit, connect, now_iso
+from services import ledger
 from services.policy import validate_status
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM frame_parse ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+    return ledger.enrich_frame_rows([dict(r) for r in rows])
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
@@ -31,11 +32,21 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
                 data["magic_hex"] = float(data["magic_hex"])
         except (TypeError, ValueError):
             pass
+    # FRM-TRUNC 定长口径：observed_len（实测收到负载字节）可选但权威
+    observed_value = None
+    if data.get("observed_len") not in (None, ""):
+        try:
+            observed_value = float(data["observed_len"])
+        except (TypeError, ValueError):
+            observed_value = None
     data["created_at"] = now_iso()
     data["updated_at"] = now_iso()
     data["actor"] = actor or "system"
     cols = ['frame_no', 'sample_tag', 'magic_hex', 'payload_len', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
+    if observed_value is not None:
+        cols.append('observed_len')
+        values.append(observed_value)
     ph = ", ".join("?" for _ in cols)
     with connect() as conn:
         cur = conn.execute(
@@ -77,7 +88,14 @@ def summarize() -> dict[str, Any]:
     for r in rows:
         st = str(r.get("status") or "未知")
         by[st] = by.get(st, 0) + 1
-    return {"title": "魔数与帧解析", "total": len(rows), "by_status": by}
+    return {
+        "title": "魔数与帧解析",
+        "total": len(rows),
+        "by_status": by,
+        "truncated_locked": sum(1 for r in rows if r.get("truncated")),
+        "fixed_set": sum(1 for r in rows if r.get("in_fixed_set")),
+        "formal_bound": sum(1 for r in rows if r.get("formal_bound")),
+    }
 
 
 def page_bundle() -> dict[str, Any]:
