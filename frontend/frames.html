@@ -17,45 +17,20 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
-
-    <section class="card lock-board-card">
-      <div class="card-head">
-        <h2><span class="lock-flag">FRM-TRUNC 截断锁</span> · 帧列表同锁看板</h2>
-        <div class="head-actions"><button type="button" id="btn-board-refresh">刷新同锁看板</button></div>
-      </div>
-      <div id="lock-summary">
-        <p class="muted">加载唯一裁决口径（payload_len 声明 vs observed_len 实测）…</p>
-      </div>
-      <h3 class="lock-sub">帧裁决卡片：截断徽与可解徽禁并写，锁因即解压拒因</h3>
-      <div id="lock-cards"></div>
-    </section>
-
     <section class="card">
-      <div class="card-head"><h2>帧主行 · 定长集合唯一口径明细</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
-
     <section class="card">
-      <div class="card-head">
-        <h2>半包重放对照采样 · 流式等价指示</h2>
-        <div class="head-actions"><button type="button" id="btn-replay-refresh">重新终端同口径采样</button></div>
-      </div>
-      <p class="muted">整包 decode_whole 与按 split 切块的 decode_chunked_stream 逐组对照：成功帧 out_hex 必须逐字符相同；FRM-TRUNC 两侧同码且 out_hex 为空（残包不吐内层膨胀）。终端脚本：tools/frm_trunc_replay.py。</p>
-      <div id="replay-box"><p class="muted">加载采样…</p></div>
-    </section>
-
-    <section class="card">
-      <h2>本工序写入（帧主行登记；observed_len 为实测收到字节）</h2>
+      <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
         <label>帧单号<input name="frame_no" type="text" required /></label>
         <label>样本标号<input name="sample_tag" type="text" required /></label>
-        <label>魔数十六进制<input name="magic_hex" type="text" required value="4d463031" /></label>
-        <label>长度域声明 payload_len<input name="payload_len" type="number" step="any" required /></label>
-        <label>实测收到 observed_len（留空按状态/试档回填）<input name="observed_len" type="number" step="any" /></label>
-        <label>status（截断/正式…）<input name="status" type="text" required /></label>
+        <label>魔数十六进制<input name="magic_hex" type="text" required /></label>
+        <label>负载长度<input name="payload_len" type="number" required /></label>
+        <label>status<input name="status" type="text" required /></label>
         <label>note<input name="note" type="text"  /></label>
         <button type="submit" data-write-only>提交写入</button>
-        <p class="form-hint">口径：observed_len &lt; payload_len 即 FRM-TRUNC 半包，该帧立即上截断锁，解压写口整笔拒绝、归档卡不可展；两者相等或实测齐全才进入定长集合。</p>
       </form>
     </section>
     <section class="card">
@@ -75,13 +50,9 @@
     <section class="card">
       <h2>试档探测</h2>
       <div class="row">
-        <label style="flex:1">十六进制载荷<textarea id="probe-hex" rows="3" placeholder="可粘贴试档hex（MF01 帧）"></textarea></label>
+        <label style="flex:1">十六进制载荷<textarea id="probe-hex" rows="3" placeholder="可粘贴试档hex"></textarea></label>
       </div>
-      <div class="row">
-        <label style="width:160px">重放切块 split<input id="probe-split" type="number" value="5" min="1" max="256" /></label>
-        <button type="button" id="btn-probe">解析帧 parse_frame</button>
-        <button type="button" id="btn-probe-replay">半包重放等价对照</button>
-      </div>
+      <button type="button" id="btn-probe">运行本页探测</button>
       <pre id="probe-out" class="mono"></pre>
     </section>
     <section class="card">
@@ -90,7 +61,6 @@
     </section>
   </div>
   <script src="/static/js/common.js"></script>
-  <script src="/static/js/frm_lock.js"></script>
   <script src="/static/js/pages/frames.js"></script>
 </body>
 </html>

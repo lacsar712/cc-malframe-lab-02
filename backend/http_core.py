@@ -13,7 +13,7 @@ from db import ensure_db
 from seed import seed_data
 from session_util import COOKIE, current_user, require_login, require_write
 from services.policy import policy_bundle
-from services import GATE_MOD, ledger, inflate_svc
+from services import GATE_MOD
 
 FRONTEND = Path(os.environ.get("LAB_FRONTEND") or str(Path(__file__).resolve().parents[1] / "frontend"))
 
@@ -158,82 +158,9 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             res = codec_core.checksum_ok(data, (body or {}).get("expect"))
         elif action == "chain":
             res = codec_core.probe_chain(data, (body or {}).get("expect"))
-        elif action == "replay_equivalence":
-            split = int((body or {}).get("split") or 64)
-            res = codec_core.replay_equivalence(data, split=split)
         else:
             return json_bytes({"error": "unknown codec action"}, 404) + (None, None, None)
         return json_bytes(res) + (None, None, None)
-
-    # ---- FRM-TRUNC 同锁口径：看板 / 对账 / 联查 / 半包重放采样 ----
-    if method == "GET" and path == "/api/ledger/board":
-        try:
-            require_login(req)
-        except PermissionError:
-            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
-        return json_bytes(ledger.board()) + (None, None, None)
-    if method == "GET" and path == "/api/ledger/reconcile":
-        try:
-            require_login(req)
-        except PermissionError:
-            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
-        return json_bytes(ledger.reconcile()) + (None, None, None)
-    if method == "GET" and path == "/api/ledger/replay-samples":
-        try:
-            require_login(req)
-        except PermissionError:
-            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
-        return json_bytes(ledger.replay_samples()) + (None, None, None)
-    if method == "GET" and path == "/api/ledger/joint":
-        try:
-            require_login(req)
-        except PermissionError:
-            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
-        frame_no = str(req.query.get("frame_no") or "")
-        return json_bytes({"frame_no": frame_no, "verdict": ledger.frame_verdict_for(frame_no),
-                           "joint": ledger.joint_frame(frame_no)}) + (None, None, None)
-    if method == "POST" and path == "/api/ledger/race-frame":
-        try:
-            require_write(req)
-        except PermissionError as e:
-            return json_bytes({"error": str(e)}, 403) + (None, None, None)
-        try:
-            return json_bytes(ledger.provision_race_frame()) + (None, None, None)
-        except Exception as e:  # noqa: BLE001
-            return json_bytes({"error": str(e)}, 400) + (None, None, None)
-
-    def _run_decompress(route: str):
-        try:
-            u = require_write(req)
-        except PermissionError as e:
-            return json_bytes({"error": str(e)}, 403) + (None, None, None)
-        b = body or {}
-        try:
-            item = inflate_svc.run_for_frame(
-                str(b.get("frame_no") or ""), u["username"],
-                job_no=str(b.get("job_no")) if b.get("job_no") else None,
-            )
-        except ValueError as e:
-            code = getattr(e, "code", "") or ""
-            status = 409 if code == "FRAME-CLAIM" else 400
-            return json_bytes({"error": str(e), "lock_code": code}, status) + (None, None, None)
-        return json_bytes({"item": item, "route": route}) + (None, None, None)
-
-    # 帧册路径与解压详情路径：两个 URL 同一写口、同一闸门、同一排他
-    if method == "POST" and path == "/api/frames/decompress":
-        return _run_decompress("frame-book")
-    if method == "POST" and path == "/api/inflate/run":
-        return _run_decompress("inflate-detail")
-
-    if method == "POST" and path == "/api/archives/expand-card":
-        try:
-            require_login(req)
-        except PermissionError:
-            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
-        arc_no = str((body or {}).get("arc_no") or "")
-        if not arc_no:
-            return json_bytes({"error": "arc_no不能为空"}, 400) + (None, None, None)
-        return json_bytes(ledger.expand_archive_card(arc_no)) + (None, None, None)
 
     from services import API_MAP
     for slug, modname in API_MAP.items():

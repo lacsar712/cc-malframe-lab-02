@@ -17,46 +17,20 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
-
-    <section class="card lock-board-card">
-      <div class="card-head">
-        <h2><span class="lock-flag">FRM-TRUNC 截断锁</span> · 解压详情同锁看板</h2>
-        <div class="head-actions"><button type="button" id="btn-board-refresh">刷新同锁看板</button></div>
-      </div>
-      <div id="lock-summary">
-        <p class="muted">加载唯一裁决口径…</p>
-      </div>
-      <h3 class="lock-sub">解压作业卡片：截断帧上的写口整笔拒绝，影子条不得晋升正式</h3>
-      <div id="lock-cards"></div>
-    </section>
-
     <section class="card">
-      <div class="card-head"><h2>双路径并发争用自检（帧册写口 + 解压详情写口，同一闸门）</h2></div>
-      <p class="muted">对同一条定长帧，用两个不同 job_no 同时从 <code>/api/frames/decompress</code> 与 <code>/api/inflate/run</code> 两路发起解压：唯一约束 + BEGIN IMMEDIATE + frame_claim 主键保证恰好 1 个赢家、inflate_job 恰好 1 行、inflate_edge 恰好 1 条 bound。输家返回 409 / FRAME-CLAIM。终端 15 轮 2/4 路压测见 tools/frm_trunc_contention.py。</p>
-      <div class="row">
-        <label style="flex:1;min-width:240px">竞用帧号<input id="race-frame-no" type="text" placeholder="点“预置定长竞用帧”自动生成，或粘贴已有定长帧号" /></label>
-        <button type="button" id="btn-race-make">预置定长竞用帧</button>
-        <button type="button" id="btn-race-run">两路并发解压（各带独立 job_no）</button>
-      </div>
-      <pre id="race-out" class="mono race-out">尚未运行。</pre>
-    </section>
-
-    <section class="card">
-      <div class="card-head"><h2>解压作业 · 锁裁决与挂靠边明细</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
-
     <section class="card">
-      <h2>本工序写入（直接建解压单同样过 FRM-TRUNC 闸门与同帧排他）</h2>
+      <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
-        <label>解压单号 job_no<input name="job_no" type="text" required /></label>
-        <label>帧单号 frame_no<input name="frame_no" type="text" required /></label>
-        <label>算法 algo<input name="algo" type="text" required value="zlib" /></label>
-        <label>膨胀比 ratio<input name="ratio" type="number" step="any" required value="1.0" /></label>
-        <label>status（试解/正式…）<input name="status" type="text" required value="试解" /></label>
+        <label>解压单号<input name="job_no" type="text" required /></label>
+        <label>帧单号<input name="frame_no" type="text" required /></label>
+        <label>算法<input name="algo" type="text" required /></label>
+        <label>膨胀比<input name="ratio" type="number" required /></label>
+        <label>status<input name="status" type="text" required /></label>
         <label>note<input name="note" type="text"  /></label>
         <button type="submit" data-write-only>提交写入</button>
-        <p class="form-hint">说明：以“正式”状态直接提交且帧已定长时，事务内同时写 frame_claim 与 inflate_edge(bound)；以“试解”提交的是影子条，可在卡片上“晋升正式并绑定”，截断帧上的晋升会被整笔拒绝且状态保持试解。</p>
       </form>
     </section>
     <section class="card">
@@ -78,7 +52,7 @@
       <div class="row">
         <label style="flex:1">十六进制载荷<textarea id="probe-hex" rows="3" placeholder="可粘贴试档hex"></textarea></label>
       </div>
-      <button type="button" id="btn-probe">运行本页探测 inflate</button>
+      <button type="button" id="btn-probe">运行本页探测</button>
       <pre id="probe-out" class="mono"></pre>
     </section>
     <section class="card">
@@ -87,7 +61,6 @@
     </section>
   </div>
   <script src="/static/js/common.js"></script>
-  <script src="/static/js/frm_lock.js"></script>
   <script src="/static/js/pages/inflate.js"></script>
 </body>
 </html>

@@ -17,40 +17,18 @@
       <p id="session-banner" class="muted">加载会话…</p>
     </header>
     <div id="flash-bar" class="flash hidden"></div>
-
-    <section class="card lock-board-card">
-      <div class="card-head">
-        <h2><span class="lock-flag">FRM-TRUNC 截断锁</span> · 归档队列卡片同锁</h2>
-        <div class="head-actions"><button type="button" id="btn-board-refresh">刷新同锁看板</button></div>
-      </div>
-      <div id="lock-summary">
-        <p class="muted">加载唯一裁决口径…</p>
-      </div>
-      <h3 class="lock-sub">队列卡片：截断解压一律 expandable=false 并带同一锁码（假绿已除）；影子待正式单独成态</h3>
-      <div id="lock-cards"></div>
-      <pre id="card-out" class="mono"></pre>
-    </section>
-
     <section class="card">
-      <div class="card-head"><h2>账实对账 · 撕裂与隔离清单（帧 ↔ 作业 ↔ 边 ↔ 认领 ↔ 归档）</h2>
-        <div class="head-actions"><button type="button" id="btn-recon-refresh">重新对账</button></div>
-      </div>
-      <div id="guard-box"><p class="muted">加载对账…</p></div>
-    </section>
-
-    <section class="card">
-      <div class="card-head"><h2>归档队列 · 锁裁决明细</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
     </section>
-
     <section class="card">
-      <h2>本工序写入（归档卡引用解压键；是否可展由同锁读模型裁决）</h2>
+      <h2>本工序写入</h2>
       <form id="action-form" class="grid-form" data-write-only>
-        <label>展档单号 arc_no<input name="arc_no" type="text" required /></label>
-        <label>解压单号 job_no<input name="job_no" type="text" required /></label>
-        <label>内层条目 inner_count<input name="inner_count" type="number" step="any" required value="1" /></label>
-        <label>嵌套深度 depth<input name="depth" type="number" step="any" required value="2" /></label>
-        <label>status<input name="status" type="text" required value="待展" /></label>
+        <label>展档单号<input name="arc_no" type="text" required /></label>
+        <label>解压单号<input name="job_no" type="text" required /></label>
+        <label>内层条目<input name="inner_count" type="number" required /></label>
+        <label>嵌套深度<input name="depth" type="number" required /></label>
+        <label>status<input name="status" type="text" required /></label>
         <label>note<input name="note" type="text"  /></label>
         <button type="submit" data-write-only>提交写入</button>
       </form>
@@ -74,7 +52,7 @@
       <div class="row">
         <label style="flex:1">十六进制载荷<textarea id="probe-hex" rows="3" placeholder="可粘贴试档hex"></textarea></label>
       </div>
-      <button type="button" id="btn-probe">运行本页探测 expand_archive</button>
+      <button type="button" id="btn-probe">运行本页探测</button>
       <pre id="probe-out" class="mono"></pre>
     </section>
     <section class="card">
@@ -83,7 +61,6 @@
     </section>
   </div>
   <script src="/static/js/common.js"></script>
-  <script src="/static/js/frm_lock.js"></script>
   <script src="/static/js/pages/archives.js"></script>
 </body>
 </html>
