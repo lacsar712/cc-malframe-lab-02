@@ -4,9 +4,14 @@
   const title = "魔数与帧解析";
   async function refresh() {
     const rows = await MF.get(api);
-    MF.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "frame_no"]);
+    const items = rows.items || [];
+    MF.renderTable(document.getElementById("data-table"), items, ["id", "status", "frame_no"]);
+    MF.renderLockTable(document.getElementById("lock-table"), items, "frame_no");
     const sum = await MF.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    const locks = await MF.get("/api/gate/locks");
+    MF.renderRejectTable(document.getElementById("inflate-reject-table"), locks.inflate_rejects || [], "frame_no");
+    MF.renderRejectTable(document.getElementById("archive-reject-table"), locks.archive_rejects || [], "job_no");
   }
   function bind() {
     MF.wireChrome();

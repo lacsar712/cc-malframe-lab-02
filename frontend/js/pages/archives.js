@@ -4,9 +4,13 @@
   const title = "归档展开";
   async function refresh() {
     const rows = await MF.get(api);
-    MF.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "arc_no"]);
+    const items = rows.items || [];
+    MF.renderTable(document.getElementById("data-table"), items, ["id", "status", "arc_no"]);
+    MF.renderLockTable(document.getElementById("lock-table"), items, "arc_no");
     const sum = await MF.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    const locks = await MF.get("/api/gate/locks");
+    MF.renderRejectTable(document.getElementById("reject-table"), locks.archive_rejects || [], "job_no");
   }
   function bind() {
     MF.wireChrome();
@@ -21,7 +25,10 @@
         MF.flash(title + "已写入", false);
         e.target.reset();
         await refresh();
-      } catch (ex) { MF.flash(ex, true); }
+      } catch (ex) {
+        MF.flash(ex, true);
+        await refresh().catch(() => {});
+      }
     };
     document.getElementById("btn-cross").onclick = async () => {
       try {

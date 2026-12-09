@@ -2,20 +2,24 @@
 """畸形字节流对抗编解码台 · 压缩层解压。"""
 from __future__ import annotations
 from typing import Any
-from db import audit, connect, now_iso
+from db import audit, connect, immediate, now_iso
 from services.policy import validate_status
+from services import frame_gate
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM inflate_job ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+        items = [frame_gate.recheck_inflate_row(conn, dict(r)) for r in rows]
+    return items
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
     with connect() as conn:
         r = conn.execute("SELECT * FROM inflate_job WHERE id=?", (item_id,)).fetchone()
-    return dict(r) if r else None
+        if not r:
+            return None
+        return frame_gate.recheck_inflate_row(conn, dict(r))
 
 
 def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
@@ -37,14 +41,26 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     cols = ['job_no', 'frame_no', 'algo', 'ratio', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
-    with connect() as conn:
-        cur = conn.execute(
-            "INSERT INTO inflate_job (" + ", ".join(cols) + ") VALUES (" + ph + ")",
-            values,
-        )
-        conn.commit()
-        item_id = int(cur.lastrowid)
-    audit("inflate_job", item_id, "create", "压缩层解压写入", actor)
+    frame_no = str(data.get("frame_no") or "")
+    job_no = str(data.get("job_no") or "")
+    try:
+        with immediate() as conn:
+            # 截断锁整笔拒绝 + 同帧并发排他，均在同一 IMMEDIATE 事务内裁决
+            frame_gate.guard_inflate_create(conn, frame_no, job_no)
+            cur = conn.execute(
+                "INSERT INTO inflate_job (" + ", ".join(cols) + ") VALUES (" + ph + ")",
+                values,
+            )
+            item_id = int(cur.lastrowid)
+            conn.execute(
+                "UPDATE frame_inflate_lease SET job_no=?, actor=? WHERE frame_no=?",
+                (job_no, actor or "system", frame_no),
+            )
+    except frame_gate.GateReject as exc:
+        # 正式行零产出；拒因独立留痕，影子条永不晋升
+        frame_gate.log_inflate_reject(frame_no, job_no, exc.reason, actor or "system")
+        raise
+    audit("inflate_job", item_id, "create", "压缩层解压写入（帧截断锁已放行）", actor)
     item = get_item(item_id)
     if not item:
         raise ValueError("写入后读取失败")
@@ -58,11 +74,24 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    # 截断锁行禁止翻绿；拒因态定案后禁止再点推进
+    if old.get("trunc_lock") and status not in frame_gate.BLOCK_STATUSES | {"失败"}:
+        frame_gate.log_inflate_reject(
+            str(old.get("frame_no") or ""), str(old.get("job_no") or ""),
+            "截断锁未解，状态推进被拒：" + old.get("lock_reason", ""), actor or "system",
+        )
+        raise frame_gate.GateReject("截断锁未解，解压行禁止推进到" + status)
     with connect() as conn:
         conn.execute(
             "UPDATE inflate_job SET status=?, updated_at=? WHERE id=?",
             (status, now_iso(), item_id),
         )
+        # 终态释放同帧租约，允许后续重放；阻断终态同样释放但仍被截断锁拦
+        if status in {"已完成", "正式", "失败", "截断", "坏魔数", "越界"}:
+            conn.execute(
+                "DELETE FROM frame_inflate_lease WHERE frame_no=? AND job_no=?",
+                (str(old.get("frame_no") or ""), str(old.get("job_no") or "")),
+            )
         conn.commit()
     audit("inflate_job", item_id, "status", str(old.get("status")) + " -> " + status, actor)
     item = get_item(item_id)

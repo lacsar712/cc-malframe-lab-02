@@ -20,6 +20,16 @@
     <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
+      <div class="lock-panel">
+        <h3>截断锁对账（截断徽与可解徽禁并写，同键择边）</h3>
+        <div id="lock-table"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>解压写口拒因流水（影子条，无正式解压键/无推进键）</h2>
+      <div id="inflate-reject-table"></div>
+      <h3 style="margin-top:14px">归档写口拒因流水</h3>
+      <div id="archive-reject-table"></div>
     </section>
     <section class="card">
       <h2>本工序写入</h2>

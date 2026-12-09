@@ -20,6 +20,22 @@
     <section class="card">
       <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
       <div id="data-table"></div>
+      <div class="lock-panel">
+        <h3>解压拒因与截断锁（帧截断时本页读不到正式解压键，只留拒因灯）</h3>
+        <div id="lock-table"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>解压拒因流水（整笔拒绝留痕，禁止再点推进）</h2>
+      <div id="reject-table"></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>流式等价硬标（半包重放 vs 整包流式）</h2>
+        <button type="button" id="btn-equiv">运行台内自检</button></div>
+      <div id="stream-badge"></div>
+      <pre id="stream-out" class="mono"></pre>
+      <p class="muted">也可在下方试档粘贴 hex 后点「逐输入等价对账」。</p>
+      <button type="button" id="btn-quiv-probe">逐输入等价对账</button>
     </section>
     <section class="card">
       <h2>本工序写入</h2>

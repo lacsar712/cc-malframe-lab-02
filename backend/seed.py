@@ -47,9 +47,24 @@ def seed_data() -> None:
             "INSERT INTO frame_parse(frame_no, sample_tag, magic_hex, payload_len, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
             ["FRM-01", "SMP-DRAFT", "4d463031", 18.0, "正式", "seed-frame", "seeder", ts, ts],
         )
+        # 截断帧：长度域只吐半包，截断锁点亮，解压/归档写口必须整笔拒绝
+        conn.execute(
+            "INSERT INTO frame_parse(frame_no, sample_tag, magic_hex, payload_len, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            ["FRM-TRUNC", "SMP-TRUNC", "4d463031", 100.0, "截断", "seed-frame-truncated：声明100实到0", "seeder", ts, ts],
+        )
+        # 坏魔数帧：另一类阻断态，同锁同拒
+        conn.execute(
+            "INSERT INTO frame_parse(frame_no, sample_tag, magic_hex, payload_len, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            ["FRM-BADMAG", "SMP-BADMAG", "4e4f5045", 24.0, "坏魔数", "seed-frame-bad-magic", "seeder", ts, ts],
+        )
         conn.execute(
             "INSERT INTO inflate_job(job_no, frame_no, algo, ratio, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
             ["INF-01", "FRM-01", "zlib", 2.5, "试解", "seed-inflate", "seeder", ts, ts],
+        )
+        # 挂靠截断帧的影子解压条：页面必须压红，禁止晋升正式、禁止归档假绿
+        conn.execute(
+            "INSERT INTO inflate_job(job_no, frame_no, algo, ratio, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            ["INF-SHADOW", "FRM-TRUNC", "zlib", 0.0, "截断", "seed-shadow-bound-to-truncated-frame", "seeder", ts, ts],
         )
         conn.execute(
             "INSERT INTO archive_expand(arc_no, job_no, inner_count, depth, status, note, actor, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",

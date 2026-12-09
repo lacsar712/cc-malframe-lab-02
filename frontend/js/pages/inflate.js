@@ -4,9 +4,18 @@
   const title = "压缩层解压";
   async function refresh() {
     const rows = await MF.get(api);
-    MF.renderTable(document.getElementById("data-table"), rows.items || [], ["id", "status", "job_no"]);
+    const items = rows.items || [];
+    MF.renderTable(document.getElementById("data-table"), items, ["id", "status", "job_no"]);
+    MF.renderLockTable(document.getElementById("lock-table"), items, "job_no");
     const sum = await MF.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
+    const locks = await MF.get("/api/gate/locks");
+    MF.renderRejectTable(document.getElementById("reject-table"), locks.inflate_rejects || [], "frame_no");
+  }
+  async function runStreamSelfcheck() {
+    const data = await MF.post("/api/gate/stream-selfcheck", {});
+    MF.renderStreamBadge(document.getElementById("stream-badge"), data);
+    document.getElementById("stream-out").textContent = JSON.stringify(data, null, 2);
   }
   function bind() {
     MF.wireChrome();
@@ -21,7 +30,10 @@
         MF.flash(title + "已写入", false);
         e.target.reset();
         await refresh();
-      } catch (ex) { MF.flash(ex, true); }
+      } catch (ex) {
+        MF.flash(ex, true);
+        await refresh().catch(() => {});
+      }
     };
     document.getElementById("btn-cross").onclick = async () => {
       try {
@@ -40,12 +52,25 @@
         document.getElementById("probe-out").textContent = JSON.stringify(out, null, 2);
       } catch (ex) { MF.flash(ex, true); }
     };
+    const be = document.getElementById("btn-equiv");
+    if (be) be.onclick = () => runStreamSelfcheck().catch((e) => MF.flash(e, true));
+    const bq = document.getElementById("btn-quiv-probe");
+    if (bq) bq.onclick = async () => {
+      try {
+        const hex = document.getElementById("probe-hex").value.trim();
+        const out = await MF.post("/api/codec/stream_equiv", { hex });
+        document.getElementById("stream-out").textContent = JSON.stringify(out, null, 2);
+      } catch (ex) { MF.flash(ex, true); }
+    };
   }
   function start() {
     bind();
     setTimeout(async () => {
-      try { await MF.boot(title); await refresh(); }
-      catch (e) { MF.flash(e, true); }
+      try {
+        await MF.boot(title);
+        await refresh();
+        await runStreamSelfcheck();
+      } catch (e) { MF.flash(e, true); }
     }, 50);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

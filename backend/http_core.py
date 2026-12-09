@@ -120,6 +120,20 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         except PermissionError:
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/locks":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import frame_gate
+        return json_bytes(frame_gate.lock_snapshot()) + (None, None, None)
+    if method == "POST" and path == "/api/gate/stream-selfcheck":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services.codec_core import stream_selfcheck
+        return json_bytes(stream_selfcheck()) + (None, None, None)
     if method == "POST" and path == "/api/gate/probe":
         try:
             require_login(req)
@@ -152,6 +166,8 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             res = codec_core.parse_frame(data)
         elif action == "inflate":
             res = codec_core.inflate_layer(data)
+        elif action == "stream_equiv":
+            res = codec_core.stream_equivalence(data)
         elif action == "expand_archive":
             res = codec_core.expand_archive(data)
         elif action == "checksum":
@@ -188,6 +204,11 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             try:
                 item = svc.create_item(body or {}, u["username"])
             except ValueError as e:
+                from services.frame_gate import GateReject, LeaseConflict
+                if isinstance(e, LeaseConflict):
+                    return json_bytes({"error": str(e), "reason": str(e), "code": "lease_conflict"}, 409) + (None, None, None)
+                if isinstance(e, GateReject):
+                    return json_bytes({"error": str(e), "reason": str(e), "code": "gate_reject"}, 400) + (None, None, None)
                 return json_bytes({"error": str(e)}, 400) + (None, None, None)
             return json_bytes({"item": item}) + (None, None, None)
         if path.startswith(base + "/") and path.endswith("/status") and method == "POST":
@@ -204,6 +225,11 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             try:
                 item = svc.update_status(item_id, str((body or {}).get("status") or ""), u["username"])
             except ValueError as e:
+                from services.frame_gate import GateReject, LeaseConflict
+                if isinstance(e, LeaseConflict):
+                    return json_bytes({"error": str(e), "reason": str(e), "code": "lease_conflict"}, 409) + (None, None, None)
+                if isinstance(e, GateReject):
+                    return json_bytes({"error": str(e), "reason": str(e), "code": "gate_reject"}, 400) + (None, None, None)
                 return json_bytes({"error": str(e)}, 400) + (None, None, None)
             return json_bytes({"item": item}) + (None, None, None)
 

@@ -2,20 +2,24 @@
 """畸形字节流对抗编解码台 · 归档展开。"""
 from __future__ import annotations
 from typing import Any
-from db import audit, connect, now_iso
+from db import audit, connect, immediate, now_iso
 from services.policy import validate_status
+from services import frame_gate
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM archive_expand ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+        items = [frame_gate.recheck_archive_row(conn, dict(r)) for r in rows]
+    return items
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
     with connect() as conn:
         r = conn.execute("SELECT * FROM archive_expand WHERE id=?", (item_id,)).fetchone()
-    return dict(r) if r else None
+        if not r:
+            return None
+        return frame_gate.recheck_archive_row(conn, dict(r))
 
 
 def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
@@ -37,14 +41,25 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     cols = ['arc_no', 'job_no', 'inner_count', 'depth', 'status', 'note', 'actor', 'created_at', 'updated_at']
     values = [data.get(c) for c in cols]
     ph = ", ".join("?" for _ in cols)
-    with connect() as conn:
-        cur = conn.execute(
-            "INSERT INTO archive_expand (" + ", ".join(cols) + ") VALUES (" + ph + ")",
-            values,
-        )
-        conn.commit()
-        item_id = int(cur.lastrowid)
-    audit("archive_expand", item_id, "create", "归档展开写入", actor)
+    arc_no = str(data.get("arc_no") or "")
+    job_no = str(data.get("job_no") or "")
+    try:
+        with immediate() as conn:
+            # 归档队列对账：截断解压不得渲成可展开假绿；同 job 并发排他
+            frame_gate.guard_archive_create(conn, arc_no, job_no)
+            cur = conn.execute(
+                "INSERT INTO archive_expand (" + ", ".join(cols) + ") VALUES (" + ph + ")",
+                values,
+            )
+            item_id = int(cur.lastrowid)
+            conn.execute(
+                "UPDATE archive_expand_lease SET arc_no=?, actor=? WHERE job_no=?",
+                (arc_no, actor or "system", job_no),
+            )
+    except frame_gate.GateReject as exc:
+        frame_gate.log_archive_reject(arc_no, job_no, exc.reason, actor or "system")
+        raise
+    audit("archive_expand", item_id, "create", "归档展开写入（截断锁已放行）", actor)
     item = get_item(item_id)
     if not item:
         raise ValueError("写入后读取失败")
@@ -58,11 +73,22 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    if old.get("trunc_lock") and status not in frame_gate.BLOCK_STATUSES | {"失败"}:
+        frame_gate.log_archive_reject(
+            str(old.get("arc_no") or ""), str(old.get("job_no") or ""),
+            "截断锁未解，归档推进被拒：" + old.get("lock_reason", ""), actor or "system",
+        )
+        raise frame_gate.GateReject("截断锁未解，归档行禁止推进到" + status)
     with connect() as conn:
         conn.execute(
             "UPDATE archive_expand SET status=?, updated_at=? WHERE id=?",
             (status, now_iso(), item_id),
         )
+        if status in {"已完成", "正式", "失败", "截断", "坏魔数", "越界"}:
+            conn.execute(
+                "DELETE FROM archive_expand_lease WHERE job_no=? AND arc_no=?",
+                (str(old.get("job_no") or ""), str(old.get("arc_no") or "")),
+            )
         conn.commit()
     audit("archive_expand", item_id, "status", str(old.get("status")) + " -> " + status, actor)
     item = get_item(item_id)

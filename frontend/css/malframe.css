@@ -39,6 +39,16 @@ th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; f
 .chip { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #134e4a; font-size: .82rem; margin-right: 6px; }
 .chip.warn { background: #7f1d1d; color: #fecaca; }
 .chip.ok { background: #064e3b; color: #6ee7b7; }
+.chip.lock-bad { background: #7f1d1d; color: #fecaca; border: 1px solid var(--danger); font-weight: 700; }
+.chip.lock-ok { background: #064e3b; color: #6ee7b7; border: 1px solid #34d399; font-weight: 700; }
+.stream-line { font-size: .82rem; padding: 3px 0; display: flex; align-items: center; gap: 6px; }
+.stream-line .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.stream-line.pass { color: #6ee7b7; }
+.stream-line.pass .dot { background: #34d399; }
+.stream-line.fail { color: #fca5a5; }
+.stream-line.fail .dot { background: var(--danger); }
+.lock-panel { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+.lock-panel h3 { margin: 6px 0; font-size: .95rem; color: #5eead4; }
 .status-pill { font-weight: 600; color: #5eead4; }
 @media (max-width: 720px) {
   .mf-main { padding: 14px 10px 20px; }

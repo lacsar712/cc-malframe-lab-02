@@ -4,18 +4,34 @@ from __future__ import annotations
 from typing import Any
 from db import audit, connect, now_iso
 from services.policy import validate_status
+from services import frame_gate
 
 
 def list_items(limit: int = 200) -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute("SELECT * FROM frame_parse ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+        items = []
+        for r in rows:
+            d = dict(r)
+            lock = frame_gate.frame_lock_state(d)
+            d["trunc_lock"] = lock["trunc_lock"]
+            d["inflatable"] = lock["inflatable"]
+            d["lock_reason"] = lock["reason"]
+            items.append(d)
+    return items
 
 
 def get_item(item_id: int) -> dict[str, Any] | None:
     with connect() as conn:
         r = conn.execute("SELECT * FROM frame_parse WHERE id=?", (item_id,)).fetchone()
-    return dict(r) if r else None
+        if not r:
+            return None
+        d = dict(r)
+        lock = frame_gate.frame_lock_state(d)
+        d["trunc_lock"] = lock["trunc_lock"]
+        d["inflatable"] = lock["inflatable"]
+        d["lock_reason"] = lock["reason"]
+        return d
 
 
 def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:

@@ -77,27 +77,150 @@ def _bomb_score(blob: bytes) -> int:
     return reps
 
 
+def _frame_body(data: bytes) -> dict[str, Any]:
+    """剥 MF01 帧头；帧截断/坏魔数直接失败，绝不把残包当整层膨胀。"""
+    if data.startswith(MAGIC_MF):
+        inner = parse_frame(data)
+        if inner.get("status") != "成功":
+            return inner
+        body = data[8 : 8 + int(inner["payload_len"])]
+        return _ok(body=body, payload_len=int(inner["payload_len"]))
+    return _ok(body=data, payload_len=None)
+
+
+def _inflate_once(data: bytes) -> dict[str, Any]:
+    """整包一次性解压（基准路径）。"""
+    try:
+        out = zlib.decompress(data)
+    except zlib.error as exc:
+        return _fail("zlib解压失败：" + str(exc))
+    reps = _bomb_score(out)
+    if reps >= BOMB_REPEAT_LIMIT:
+        return _fail(f"疑似zip炸弹：重复块{reps}次超阈值{BOMB_REPEAT_LIMIT}")
+    ratio = (len(out) / max(len(data), 1)) if data else 0
+    return _ok(out=out, out_len=len(out), ratio=round(ratio, 3), preview=out[:32].hex())
+
+
+def _inflate_stream(data: bytes, chunk_size: int = 16) -> dict[str, Any]:
+    """分块流式解压：半包重放走同一条 decompressobj 链，不产生独立内层计数。"""
+    dec = zlib.decompressobj()
+    pieces: list[bytes] = []
+    try:
+        for i in range(0, len(data), chunk_size):
+            pieces.append(dec.decompress(data[i : i + chunk_size]))
+        pieces.append(dec.flush())
+    except zlib.error as exc:
+        return _fail("zlib流式解压失败：" + str(exc))
+    out = b"".join(pieces)
+    if not dec.eof:
+        return _fail("流式解压未收束：压缩流截断，残包不可当整层")
+    reps = _bomb_score(out)
+    if reps >= BOMB_REPEAT_LIMIT:
+        return _fail(f"疑似zip炸弹：重复块{reps}次超阈值{BOMB_REPEAT_LIMIT}")
+    ratio = (len(out) / max(len(data), 1)) if data else 0
+    return _ok(out=out, out_len=len(out), ratio=round(ratio, 3), preview=out[:32].hex(),
+               chunks=(len(data) + chunk_size - 1) // chunk_size if data else 0)
+
+
 def inflate_layer(data: bytes) -> dict[str, Any]:
     try:
         if not data:
             return _fail("空输入无法解压")
-        if data.startswith(MAGIC_MF):
-            inner = parse_frame(data)
-            if inner.get("status") != "成功":
-                return inner
-            body = data[8 : 8 + int(inner["payload_len"])]
-            data = body
-        try:
-            out = zlib.decompress(data)
-        except zlib.error as exc:
-            return _fail("zlib解压失败：" + str(exc))
-        reps = _bomb_score(out)
-        if reps >= BOMB_REPEAT_LIMIT:
-            return _fail(f"疑似zip炸弹：重复块{reps}次超阈值{BOMB_REPEAT_LIMIT}")
-        ratio = (len(out) / max(len(data), 1)) if data else 0
-        return _ok(out_len=len(out), ratio=round(ratio, 3), preview=out[:32].hex())
+        framed = _frame_body(data)
+        if framed.get("status") != "成功":
+            return framed
+        body = framed["body"]
+        if not body:
+            return _fail("空输入无法解压")
+        one = _inflate_once(body)
+        if one.get("status") != "成功":
+            return one
+        stream = _inflate_stream(body)
+        if stream.get("status") != "成功":
+            return stream
+        # 半包重放与整包流式必须硬等价：对不上即判失败，不收部分结果
+        if one["out"] != stream["out"] or one["out_len"] != stream["out_len"]:
+            return _fail("流式等价校验失败：整包与分块输出不一致")
+        return _ok(
+            out_len=one["out_len"],
+            ratio=one["ratio"],
+            preview=one["preview"],
+            stream_chunks=stream["chunks"],
+            stream_equiv=True,
+        )
     except Exception as exc:
         return _fail("解压异常：" + str(exc))
+
+
+def stream_equivalence(data: bytes, chunk_size: int = 16) -> dict[str, Any]:
+    """同一输入：整包一次解压 vs 分块流式，逐字节对账。"""
+    try:
+        framed = _frame_body(data)
+        if framed.get("status") != "成功":
+            res = dict(framed)
+            res["hard_pass"] = False
+            return res
+        body = framed["body"]
+        one = _inflate_once(body)
+        stream = _inflate_stream(body, chunk_size)
+        hard_pass = (
+            one.get("status") == "成功"
+            and stream.get("status") == "成功"
+            and one["out"] == stream["out"]
+            and one["out_len"] == stream["out_len"]
+        )
+        if not hard_pass:
+            reason = one.get("reason") or stream.get("reason") or "整包与分块输出不一致"
+            res = _fail("流式等价未过：" + reason)
+            res["hard_pass"] = False
+            res["one_shot_status"] = one.get("status")
+            res["stream_status"] = stream.get("status")
+            res["one_shot_len"] = one.get("out_len")
+            res["stream_len"] = stream.get("out_len")
+            return res
+        return _ok(
+            hard_pass=True,
+            one_shot_status=one.get("status"),
+            stream_status=stream.get("status"),
+            one_shot_len=one.get("out_len"),
+            stream_len=stream.get("out_len"),
+            stream_chunks=stream.get("chunks"),
+            reason="",
+        )
+    except Exception as exc:
+        return _fail("流式等价自检异常：" + str(exc)) | {"hard_pass": False}
+
+
+def stream_selfcheck() -> dict[str, Any]:
+    """台内固定向量自检：整包、多切片、半包（截断帧）三路对账。"""
+    import os
+    # 高熵负载避免触发炸弹重复块阈值，同时保证 zlib 流足够长可切半包
+    payload = os.urandom(8192)
+    z = zlib.compress(payload, 9)
+    frame = MAGIC_MF + struct.pack(">I", len(z)) + z
+    half = frame[: 8 + max(1, len(z) // 2)]
+    vectors = [
+        ("整包zlib", z, 16),
+        ("整帧MF01", frame, 16),
+        ("细切片MF01", frame, 7),
+        ("半包截断帧", half, 16),
+    ]
+    checks = []
+    all_pass = True
+    for name, blob, cs in vectors:
+        r = stream_equivalence(blob, cs)
+        if name == "半包截断帧":
+            # 半包必须与整包同语义：两路皆败且不得产出内层计数
+            ok = r.get("status") == "失败" and "out_len" not in r
+            r["expected"] = "截断失败且无内层计数"
+        else:
+            ok = bool(r.get("hard_pass"))
+            r["expected"] = "整包/流式逐字节一致"
+        r["vector"] = name
+        r["pass"] = ok
+        all_pass = all_pass and ok
+        checks.append(r)
+    return {"hard_pass": all_pass, "checks": checks}
 
 
 def expand_archive(data: bytes, depth: int = 0) -> dict[str, Any]:
@@ -128,6 +251,9 @@ def expand_archive(data: bytes, depth: int = 0) -> dict[str, Any]:
         sniff = sniff_magic(data)
         if sniff.get("status") == "成功" and sniff.get("kind") == "malframe帧":
             pf = parse_frame(data)
+            if pf.get("status") != "成功":
+                # 截断/坏帧不得包装成归档成功，避免内层计数被污染
+                return _fail("归档帧解析未过：" + str(pf.get("reason")))
             return _ok(depth=depth, kind="frame", frame=pf)
         return _fail("不支持的归档形态")
     except Exception as exc:
